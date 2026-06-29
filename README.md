@@ -51,7 +51,7 @@ services:
         env:
           - "AUTH0_CLIENT_SECRET=ref+awsssm:///app-dev/auth0_client_secret"
           - "DB_PASSWORD=ref+awsssm:///app-dev/db_password"
-          - "API_KEY=ref+awssecrets://prod/api-keys#/stripe"
+          - "API_KEY=ref+awssecrets://dev/api-keys#/stripe"
 
   app:
     image: myapp
