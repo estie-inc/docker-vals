@@ -49,8 +49,8 @@ services:
       type: vals
       options:
         env:
-          - "AUTH0_CLIENT_SECRET=ref+awsssm:///app-stg/auth0_client_secret"
-          - "DB_PASSWORD=ref+awsssm:///app-stg/db_password"
+          - "AUTH0_CLIENT_SECRET=ref+awsssm:///app-dev/auth0_client_secret"
+          - "DB_PASSWORD=ref+awsssm:///app-dev/db_password"
           - "API_KEY=ref+awssecrets://prod/api-keys#/stripe"
 
   app:
@@ -81,8 +81,8 @@ services:
       type: vals
       options:
         env:
-          - "DB_PASSWORD=ref+awsssm:///app-${VALS_ENV:-stg}/db_password"
-          - "API_KEY=ref+awsssm:///app-${VALS_ENV:-stg}/api_key"
+          - "DB_PASSWORD=ref+awsssm:///app-${VALS_ENV:-dev}/db_password"
+          - "API_KEY=ref+awsssm:///app-${VALS_ENV:-dev}/api_key"
 
   app:
     image: myapp
@@ -91,8 +91,8 @@ services:
 ```
 
 ```bash
-docker compose up                  # uses stg (default)
-VALS_ENV=dev docker compose up     # uses dev
+docker compose up                    # uses dev (default)
+VALS_ENV=staging docker compose up   # uses staging
 ```
 
 ### Local override
@@ -106,7 +106,7 @@ services:
       type: vals
       options:
         env:
-          - "DB_PASSWORD=${DB_PASSWORD:-ref+awsssm:///app-stg/db_password}"
+          - "DB_PASSWORD=${DB_PASSWORD:-ref+awsssm:///app-dev/db_password}"
 ```
 
 ```bash
