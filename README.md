@@ -72,7 +72,7 @@ Values without the `ref+` prefix are passed through as-is.
 
 ### Environment switching
 
-Docker Compose expands `${VAR:-default}` inside provider options before docker-vals sees them, so standard variable substitution works inside `ref+` URIs. Use it to switch between environments such as dev and stg from a single compose.yaml:
+Docker Compose expands `${VAR:-default}` inside provider options before docker-vals sees them, so standard variable substitution works inside `ref+` URIs:
 
 ```yaml
 services:
@@ -97,7 +97,7 @@ VALS_ENV=dev docker compose up     # uses dev
 
 ### Local override
 
-Wrap a `ref+` URI in `${VAR:-...}` so a local env var can skip the secret backend entirely. Values without the `ref+` prefix are passed through as-is, so when the env var is set, vals forwards it without any backend lookup. This is useful for local development against a local database.
+Wrap a `ref+` URI in `${VAR:-...}` so a local env var can skip the secret backend entirely. Values without the `ref+` prefix are passed through as-is, so when the env var is set, vals forwards it without any backend lookup.
 
 ```yaml
 services:
