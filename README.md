@@ -49,9 +49,9 @@ services:
       type: vals
       options:
         env:
-          - "AUTH0_CLIENT_SECRET=ref+awsssm:///app-stg/auth0_client_secret"
-          - "DB_PASSWORD=ref+awsssm:///app-stg/db_password"
-          - "API_KEY=ref+awssecrets://prod/api-keys#/stripe"
+          - "DB_PASSWORD=ref+awsssm:///app-dev/db_password"
+          - "API_KEY=ref+vault://secret/data/app#/api_key"
+          - "GCP_CREDENTIALS=ref+gcpsecrets://my-project/gcp-creds"
 
   app:
     image: myapp
@@ -64,9 +64,55 @@ services:
 docker compose up
 ```
 
-The plugin uses the `rawsetenv` protocol, so resolved values are injected into dependent services with their exact variable names. In the example above, `app` receives `AUTH0_CLIENT_SECRET`, `DB_PASSWORD`, and `API_KEY` as environment variables.
+The plugin uses the `rawsetenv` protocol, so resolved values are injected into dependent services with their exact variable names. In the example above, `app` receives `DB_PASSWORD`, `API_KEY`, and `GCP_CREDENTIALS` as environment variables.
 
 Values without the `ref+` prefix are passed through as-is.
+
+## Tips
+
+### Environment switching
+
+Docker Compose expands `${VAR:-default}` inside provider options before docker-vals sees them, so standard variable substitution works inside `ref+` URIs:
+
+```yaml
+services:
+  secrets:
+    provider:
+      type: vals
+      options:
+        env:
+          - "DB_PASSWORD=ref+awsssm:///app-${VALS_ENV:-dev}/db_password"
+          - "API_KEY=ref+awsssm:///app-${VALS_ENV:-dev}/api_key"
+
+  app:
+    image: myapp
+    depends_on:
+      - secrets
+```
+
+```bash
+docker compose up                    # uses dev (default)
+VALS_ENV=staging docker compose up   # uses staging
+```
+
+### Local override
+
+Wrap a `ref+` URI in `${VAR:-...}` so a local env var can skip the secret backend entirely. Values without the `ref+` prefix are passed through as-is, so when the env var is set, vals forwards it without any backend lookup.
+
+```yaml
+services:
+  secrets:
+    provider:
+      type: vals
+      options:
+        env:
+          - "DB_PASSWORD=${DB_PASSWORD:-ref+awsssm:///app-dev/db_password}"
+```
+
+```bash
+docker compose up                       # resolves via ref+ URI
+DB_PASSWORD=localpass docker compose up  # uses local value, skips resolution
+```
 
 ## Supported Backends
 
