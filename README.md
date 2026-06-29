@@ -110,8 +110,8 @@ services:
 ```
 
 ```bash
-docker compose up                       # resolves from backend
-DB_PASSWORD=localpass docker compose up  # uses local value, no backend call
+docker compose up                       # resolves via ref+ URI
+DB_PASSWORD=localpass docker compose up  # uses local value, skips resolution
 ```
 
 ## Supported Backends
