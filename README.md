@@ -49,9 +49,9 @@ services:
       type: vals
       options:
         env:
-          - "AUTH0_CLIENT_SECRET=ref+awsssm:///app-dev/auth0_client_secret"
           - "DB_PASSWORD=ref+awsssm:///app-dev/db_password"
-          - "API_KEY=ref+awssecrets://dev/api-keys#/stripe"
+          - "API_KEY=ref+vault://secret/data/app#/api_key"
+          - "GCP_CREDENTIALS=ref+gcpsecrets://my-project/gcp-creds"
 
   app:
     image: myapp
@@ -64,7 +64,7 @@ services:
 docker compose up
 ```
 
-The plugin uses the `rawsetenv` protocol, so resolved values are injected into dependent services with their exact variable names. In the example above, `app` receives `AUTH0_CLIENT_SECRET`, `DB_PASSWORD`, and `API_KEY` as environment variables.
+The plugin uses the `rawsetenv` protocol, so resolved values are injected into dependent services with their exact variable names. In the example above, `app` receives `DB_PASSWORD`, `API_KEY`, and `GCP_CREDENTIALS` as environment variables.
 
 Values without the `ref+` prefix are passed through as-is.
 
@@ -110,8 +110,8 @@ services:
 ```
 
 ```bash
-docker compose up                       # resolves from SSM
-DB_PASSWORD=localpass docker compose up  # uses local value, no SSM call
+docker compose up                       # resolves from backend
+DB_PASSWORD=localpass docker compose up  # uses local value, no backend call
 ```
 
 ## Supported Backends
