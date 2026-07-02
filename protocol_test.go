@@ -1,7 +1,8 @@
-package main
+package dockervals
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"os"
 	"testing"
@@ -26,7 +27,7 @@ func captureStdout(t *testing.T, f func()) string {
 }
 
 func TestEmitInfo(t *testing.T) {
-	out := captureStdout(t, func() { emitInfo("hello") })
+	out := captureStdout(t, func() { EmitInfo("hello") })
 	want := "{\"type\":\"info\",\"message\":\"hello\"}\n"
 	if out != want {
 		t.Errorf("got %q, want %q", out, want)
@@ -34,24 +35,24 @@ func TestEmitInfo(t *testing.T) {
 }
 
 func TestEmitError(t *testing.T) {
-	out := captureStdout(t, func() { emitError("fail") })
+	out := captureStdout(t, func() { EmitError("fail") })
 	want := "{\"type\":\"error\",\"message\":\"fail\"}\n"
 	if out != want {
 		t.Errorf("got %q, want %q", out, want)
 	}
 }
 
-func TestEmitSetenvUsesRawsetenv(t *testing.T) {
-	out := captureStdout(t, func() { emitSetenv("FOO", "bar") })
+func TestEmitRawSetenv(t *testing.T) {
+	out := captureStdout(t, func() { EmitRawSetenv("FOO", "bar") })
 	want := "{\"type\":\"rawsetenv\",\"message\":\"FOO=bar\"}\n"
 	if out != want {
 		t.Errorf("got %q, want %q", out, want)
 	}
 }
 
-func TestEmitSetenvPreservesSpecialChars(t *testing.T) {
-	out := captureStdout(t, func() { emitSetenv("KEY", `val$ue "with" special`) })
-	want := "{\"type\":\"rawsetenv\",\"message\":\"KEY=val$ue \\\"with\\\" special\"}\n"
+func TestEmitRawSetenvPreservesSpecialChars(t *testing.T) {
+	out := captureStdout(t, func() { EmitRawSetenv("KEY", `val$ue "with" special`) })
+	want := fmt.Sprintf("{\"type\":\"rawsetenv\",\"message\":\"KEY=val$ue \\\"with\\\" special\"}\n")
 	if out != want {
 		t.Errorf("got %q, want %q", out, want)
 	}

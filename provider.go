@@ -1,4 +1,4 @@
-package main
+package dockervals
 
 import (
 	"fmt"
@@ -6,13 +6,10 @@ import (
 	"github.com/helmfile/vals"
 )
 
-func runProvider(entries map[string]string) error {
+func Resolve(entries map[string]string) (map[string]string, error) {
 	if len(entries) == 0 {
-		emitInfo("No environment variables configured")
-		return nil
+		return map[string]string{}, nil
 	}
-
-	emitInfo(fmt.Sprintf("Resolving %d environment variable(s)...", len(entries)))
 
 	template := make(map[string]interface{}, len(entries))
 	for k, v := range entries {
@@ -21,13 +18,33 @@ func runProvider(entries map[string]string) error {
 
 	resolved, err := vals.Eval(template)
 	if err != nil {
-		return fmt.Errorf("failed to resolve: %w", err)
+		return nil, fmt.Errorf("failed to resolve: %w", err)
+	}
+
+	result := make(map[string]string, len(resolved))
+	for k, v := range resolved {
+		result[k] = fmt.Sprintf("%v", v)
+	}
+	return result, nil
+}
+
+func RunProvider(entries map[string]string) error {
+	if len(entries) == 0 {
+		EmitInfo("No environment variables configured")
+		return nil
+	}
+
+	EmitInfo(fmt.Sprintf("Resolving %d environment variable(s)...", len(entries)))
+
+	resolved, err := Resolve(entries)
+	if err != nil {
+		return err
 	}
 
 	for k, v := range resolved {
-		emitSetenv(k, fmt.Sprintf("%v", v))
+		EmitRawSetenv(k, v)
 	}
 
-	emitInfo(fmt.Sprintf("Injected %d environment variable(s)", len(resolved)))
+	EmitInfo(fmt.Sprintf("Injected %d environment variable(s)", len(resolved)))
 	return nil
 }
