@@ -1,4 +1,4 @@
-package main
+package dockervals
 
 import (
 	"encoding/json"
@@ -8,7 +8,7 @@ import (
 
 func TestRunProviderEmpty(t *testing.T) {
 	out := captureStdout(t, func() {
-		if err := runProvider(map[string]string{}); err != nil {
+		if err := RunProvider(map[string]string{}); err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	})
@@ -21,7 +21,7 @@ func TestRunProviderReturnsErrorOnInvalidBackend(t *testing.T) {
 	entries := map[string]string{
 		"BAD": "ref+nonexistent://should-fail",
 	}
-	err := runProvider(entries)
+	err := RunProvider(entries)
 	if err == nil {
 		t.Fatal("expected error for unknown backend, got nil")
 	}
@@ -36,7 +36,7 @@ func TestRunProviderResolvesEchoBackend(t *testing.T) {
 		"PLAIN":  "plain-value",
 	}
 	out := captureStdout(t, func() {
-		if err := runProvider(entries); err != nil {
+		if err := RunProvider(entries); err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	})
@@ -52,66 +52,21 @@ func TestRunProviderResolvesEchoBackend(t *testing.T) {
 	assertRawsetenv(t, rawsetenvLines, "SECRET", "resolved-value")
 }
 
-func TestRunProviderEmitsAllEntries(t *testing.T) {
+func TestResolveReturnsValues(t *testing.T) {
 	entries := map[string]string{
-		"ZZZ": "last",
-		"AAA": "first",
-		"MMM": "middle",
+		"A": "ref+echo://hello",
+		"B": "plain",
 	}
-	out := captureStdout(t, func() {
-		if err := runProvider(entries); err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-	})
-
-	lines := strings.Split(strings.TrimSpace(out), "\n")
-	rawsetenvLines := filterByType(t, lines, "rawsetenv")
-
-	if len(rawsetenvLines) != 3 {
-		t.Fatalf("expected 3 rawsetenv lines, got %d", len(rawsetenvLines))
+	resolved, err := Resolve(entries)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
 	}
-
-	assertRawsetenv(t, rawsetenvLines, "AAA", "first")
-	assertRawsetenv(t, rawsetenvLines, "MMM", "middle")
-	assertRawsetenv(t, rawsetenvLines, "ZZZ", "last")
-}
-
-// Simulates the full Compose provider flow:
-// compose.yaml options.env -> CLI flags -> vals resolution -> rawsetenv output
-func TestComposeUpEndToEnd(t *testing.T) {
-	args := []string{
-		"--project-name=test",
-		"up",
-		"--env=DB_PASSWORD=ref+echo://secret123",
-		"--env=API_KEY=ref+echo://key456",
-		"--env=PLAIN_VAR=no-ref-just-value",
-		"myservice",
+	if resolved["A"] != "hello" {
+		t.Errorf("A = %q, want hello", resolved["A"])
 	}
-
-	entries := parseEnvFlags(args[2:])
-
-	if len(entries) != 3 {
-		t.Fatalf("parseEnvFlags: expected 3 entries, got %d: %v", len(entries), entries)
+	if resolved["B"] != "plain" {
+		t.Errorf("B = %q, want plain", resolved["B"])
 	}
-	if entries["DB_PASSWORD"] != "ref+echo://secret123" {
-		t.Errorf("DB_PASSWORD = %q, want ref+echo://secret123", entries["DB_PASSWORD"])
-	}
-	if entries["PLAIN_VAR"] != "no-ref-just-value" {
-		t.Errorf("PLAIN_VAR = %q, want no-ref-just-value", entries["PLAIN_VAR"])
-	}
-
-	out := captureStdout(t, func() {
-		if err := runProvider(entries); err != nil {
-			t.Fatalf("runProvider: %v", err)
-		}
-	})
-
-	lines := strings.Split(strings.TrimSpace(out), "\n")
-	rawsetenvLines := filterByType(t, lines, "rawsetenv")
-
-	assertRawsetenv(t, rawsetenvLines, "DB_PASSWORD", "secret123")
-	assertRawsetenv(t, rawsetenvLines, "API_KEY", "key456")
-	assertRawsetenv(t, rawsetenvLines, "PLAIN_VAR", "no-ref-just-value")
 }
 
 func filterByType(t *testing.T, lines []string, msgType string) []string {

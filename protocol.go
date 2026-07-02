@@ -1,4 +1,4 @@
-package main
+package dockervals
 
 import (
 	"encoding/json"
@@ -16,6 +16,6 @@ func emit(msgType, msg string) {
 	fmt.Fprintln(os.Stdout, string(data))
 }
 
-func emitInfo(msg string)          { emit("info", msg) }
-func emitError(msg string)         { emit("error", msg) }
-func emitSetenv(key, value string) { emit("rawsetenv", key+"="+value) }
+func EmitInfo(msg string)             { emit("info", msg) }
+func EmitError(msg string)            { emit("error", msg) }
+func EmitRawSetenv(key, value string) { emit("rawsetenv", key+"="+value) }

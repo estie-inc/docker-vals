@@ -7,14 +7,12 @@ Run `docker compose up` and secrets from AWS SSM, Vault, 1Password, GCP Secret M
 ## Requirements
 
 - **Docker Compose v5.2.0+** (required for `rawsetenv` protocol support; older versions will not work)
-- Backend-specific tools and credentials must be configured on the host where `docker compose` runs. For example:
-  - AWS SSM / Secrets Manager: AWS CLI with a valid SSO session or credentials
-  - HashiCorp Vault: `VAULT_ADDR` and `VAULT_TOKEN` (or other auth)
-  - GCP Secret Manager: `gcloud` CLI authenticated
-  - 1Password: `op` CLI signed in
+- Backend-specific **credentials** must be configured on the host where `docker compose` runs:
+  - AWS SSM / Secrets Manager: valid SSO session or credentials in `~/.aws/`
+  - HashiCorp Vault: `VAULT_ADDR` and `VAULT_TOKEN` environment variables
+  - GCP Secret Manager: Application Default Credentials
+  - 1Password: Connect server credentials or SDK auth configuration
   - See the [vals README](https://github.com/helmfile/vals#supported-backends) for each backend's prerequisites
-
-vals is embedded as a Go library. No separate installation required.
 
 ## Install
 

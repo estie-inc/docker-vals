@@ -36,7 +36,7 @@ jobs:
         run: |
           CGO_ENABLED=0 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} \
             go build -ldflags="-s -w -X main.version=${{ github.event.release.tag_name }}" \
-            -trimpath -o docker-vals-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }} .
+            -trimpath -o docker-vals-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }} ./cmd/docker-vals
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: docker-vals-${{ matrix.goos }}-${{ matrix.goarch }}
