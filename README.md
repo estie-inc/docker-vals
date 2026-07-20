@@ -11,7 +11,7 @@ Run `docker compose up` and secrets from AWS SSM, Vault, 1Password, GCP Secret M
   - AWS SSM / Secrets Manager: valid SSO session or credentials in `~/.aws/`
   - HashiCorp Vault: `VAULT_ADDR` and `VAULT_TOKEN` environment variables
   - GCP Secret Manager: Application Default Credentials
-  - 1Password: Connect server credentials or SDK auth configuration
+  - 1Password: `OP_SERVICE_ACCOUNT_TOKEN` for `ref+op://`, or a signed-in `op` CLI (see [1Password user accounts](#1password-user-accounts))
   - See the [vals README](https://github.com/helmfile/vals#supported-backends) for each backend's prerequisites
 
 ## Install
@@ -111,6 +111,32 @@ services:
 docker compose up                       # resolves via ref+ URI
 DB_PASSWORD=localpass docker compose up  # uses local value, skips resolution
 ```
+
+### 1Password user accounts
+
+The native `ref+op://` backend authenticates through the 1Password SDK, which only accepts a service account token (`OP_SERVICE_ACCOUNT_TOKEN`). To use your own 1Password account instead, resolve secrets through the `op` CLI with the `exec` provider:
+
+```yaml
+services:
+  secrets:
+    provider:
+      type: vals
+      options:
+        env:
+          - "DB_PASSWORD=ref+exec://op?args=read,op://MyVault/db/password"
+
+  app:
+    image: myapp
+    depends_on:
+      - secrets
+```
+
+The plugin runs `op` as a child process of `docker compose up`, so it picks up whichever session you already have: the [desktop app integration](https://developer.1password.com/docs/cli/app-integration/) (approval prompt) or an `eval $(op signin)` session exported in the same shell.
+
+Two details to note:
+
+- Arguments containing `/` (like `op://` URIs) must go in the comma-separated `args` query parameter; URI path segments are split on `/`.
+- The exec provider times out after 30 seconds by default. If the first run waits on an authorization prompt, extend it with `&timeout=60`.
 
 ## Supported Backends
 
