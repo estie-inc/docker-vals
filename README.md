@@ -11,21 +11,41 @@ Works with every backend vals supports, including AWS SSM, AWS Secrets Manager, 
 
 ## Install
 
+docker-vals is a single binary that Docker runs as a CLI plugin. Docker looks for it at `~/.docker/cli-plugins/docker-vals` (`%USERPROFILE%\.docker\cli-plugins\docker-vals.exe` on Windows).
+
+### Install script
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/estie-inc/docker-vals/main/install.sh | sh
 ```
 
-Or specify a version:
+The script downloads the binary for your platform from the latest release and places it at `~/.docker/cli-plugins/docker-vals`. To install a specific release, pass its tag:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/estie-inc/docker-vals/main/install.sh | sh -s v0.3.0
 ```
 
-Installs the plugin to `~/.docker/cli-plugins/docker-vals` (macOS / Linux).
+### Manual install
 
-On Windows, download `docker-vals-windows-amd64.exe` from the [Releases](https://github.com/estie-inc/docker-vals/releases/latest) page and place it at `%USERPROFILE%\.docker\cli-plugins\docker-vals.exe`.
+Download `docker-vals-<os>-<arch>` and `SHA256SUMS` (v0.3.1 or later) from the [Releases](https://github.com/estie-inc/docker-vals/releases/latest) page, then:
 
-To build from source instead:
+```bash
+grep docker-vals-darwin-arm64 SHA256SUMS | shasum -a 256 -c   # Linux: sha256sum -c
+mkdir -p ~/.docker/cli-plugins
+mv docker-vals-darwin-arm64 ~/.docker/cli-plugins/docker-vals
+chmod +x ~/.docker/cli-plugins/docker-vals
+docker vals docker-cli-plugin-metadata
+```
+
+On Windows, place `docker-vals-windows-amd64.exe` at `%USERPROFILE%\.docker\cli-plugins\docker-vals.exe`.
+
+Release binaries from v0.3.1 on also carry [build provenance attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds). To confirm that a binary was built by this repository's release workflow:
+
+```bash
+gh attestation verify docker-vals-darwin-arm64 --repo estie-inc/docker-vals
+```
+
+### From source
 
 ```bash
 make install
