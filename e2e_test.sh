@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")"
-
 if ! docker vals docker-cli-plugin-metadata >/dev/null 2>&1; then
   echo "docker-vals plugin not installed. Run 'make install' first."
   exit 1
 fi
 
 TESTDIR=$(mktemp -d)
-trap 'cd / && docker compose -f "$TESTDIR/compose.yaml" down 2>/dev/null; rm -rf "$TESTDIR"' EXIT
+cd "$TESTDIR"
+trap 'docker compose down 2>/dev/null; cd / && rm -rf "$TESTDIR"' EXIT
 
-cat > "$TESTDIR/compose.yaml" <<'YAML'
+cat > compose.yaml <<'YAML'
 services:
   secrets:
     provider:
@@ -30,8 +29,8 @@ services:
 YAML
 
 echo "=== Running docker compose create ==="
-(cd "$TESTDIR" && docker compose create)
-OUTPUT=$(cd "$TESTDIR" && docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(docker compose ps -aq app)")
+docker compose create
+OUTPUT=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(docker compose ps -aq app)")
 
 FAIL=0
 assert_env() {
