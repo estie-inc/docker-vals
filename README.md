@@ -2,18 +2,12 @@
 
 A Docker Compose [provider service](https://docs.docker.com/compose/how-tos/use-providers/) plugin that resolves `ref+<backend>://` URIs via [helmfile/vals](https://github.com/helmfile/vals) and injects them as environment variables into dependent containers.
 
-Run `docker compose up` and secrets from AWS SSM, Vault, 1Password, GCP Secret Manager, and more are automatically injected.
+Every backend vals supports works: AWS SSM, AWS Secrets Manager, HashiCorp Vault, 1Password, GCP Secret Manager, Azure Key Vault, Kubernetes, SOPS and more.
 
 ## Requirements
 
 - **Docker Compose v5.2.0+** (required for `rawsetenv` protocol support; older versions will not work)
-- Backend-specific **credentials** must be configured on the host where `docker compose` runs:
-  - AWS SSM / Secrets Manager: valid SSO session or credentials in `~/.aws/`
-  - HashiCorp Vault: `VAULT_ADDR` and `VAULT_TOKEN` environment variables
-  - Kubernetes: a kubeconfig (`KUBECONFIG` or `~/.kube/config`) whose current context can read the Secret or ConfigMap
-  - GCP Secret Manager: Application Default Credentials
-  - 1Password: `OP_SERVICE_ACCOUNT_TOKEN`, or a signed-in `op` CLI when the token is unset or empty
-  - See the [vals README](https://github.com/helmfile/vals#supported-backends) for each backend's prerequisites
+- Credentials for each backend you reference, available on the host where `docker compose` runs (see [Backends](#backends))
 
 ## Install
 
@@ -67,9 +61,24 @@ The plugin uses the `rawsetenv` protocol, so resolved values are injected into d
 
 Values without the `ref+` prefix are passed through as-is.
 
-## Alternatives
+## Backends
 
-If 1Password is your only secret store, Docker's [Secrets Engine](https://docs.docker.com/reference/cli/docker/pass/#1password-configurable) can resolve `se://` references in `environment:` without docker-vals (its `docker pass plugins` commands are marked experimental). docker-vals is for backends it has no plugin for, such as AWS, Vault, GCP and Kubernetes.
+Any `ref+` URI that vals understands can be used. Common backends and the credentials they read on the host:
+
+| Backend | URI | Credentials |
+|---------|-----|-------------|
+| AWS SSM Parameter Store | `ref+awsssm:///path` | SSO session or credentials in `~/.aws/` |
+| AWS Secrets Manager | `ref+awssecrets://name#/key` | SSO session or credentials in `~/.aws/` |
+| HashiCorp Vault | `ref+vault://path#/key` | `VAULT_ADDR` and `VAULT_TOKEN` |
+| 1Password | `ref+op://vault/item/field` | `OP_SERVICE_ACCOUNT_TOKEN`, or a signed-in `op` CLI when the token is unset or empty |
+| GCP Secret Manager | `ref+gcpsecrets://project/secret` | Application Default Credentials |
+| Azure Key Vault | `ref+azurekeyvault://vault/secret` | `az login`, or the `AZURE_*` environment variables |
+| Kubernetes | `ref+k8s://v1/Secret/namespace/name/key` | A kubeconfig (`KUBECONFIG` or `~/.kube/config`) whose current context can read the Secret or ConfigMap |
+| SOPS | `ref+sops://file#/key` | Keys that sops can decrypt the file with (age, PGP or a cloud KMS) |
+
+See the [vals README](https://github.com/helmfile/vals#supported-backends) for the full list and each backend's options.
+
+If 1Password is your only secret store, Docker's [Secrets Engine](https://docs.docker.com/reference/cli/docker/pass/#1password-configurable) can resolve `se://` references in `environment:` without docker-vals (its `docker pass plugins` commands are marked experimental).
 
 ## Tips
 
@@ -100,7 +109,7 @@ VALS_ENV=staging docker compose up   # uses staging
 
 ### Local override
 
-Wrap a `ref+` URI in `${VAR:-...}` so a local env var can skip the secret backend entirely. Values without the `ref+` prefix are passed through as-is, so when the env var is set, vals forwards it without any backend lookup.
+Wrap a `ref+` URI in `${VAR:-...}` so a local env var can skip the secret backend entirely. When the env var is set, the value has no `ref+` prefix and is passed through without any backend lookup.
 
 ```yaml
 services:
@@ -116,23 +125,6 @@ services:
 docker compose up                       # resolves via ref+ URI
 DB_PASSWORD=localpass docker compose up  # uses local value, skips resolution
 ```
-
-## Supported Backends
-
-All backends supported by vals are available:
-
-| Backend | URI |
-|---------|-----|
-| AWS SSM Parameter Store | `ref+awsssm:///path` |
-| AWS Secrets Manager | `ref+awssecrets://name#/key` |
-| HashiCorp Vault | `ref+vault://path#/key` |
-| 1Password | `ref+op://vault/item/field` |
-| GCP Secret Manager | `ref+gcpsecrets://project/secret` |
-| Azure Key Vault | `ref+azurekeyvault://vault/secret` |
-| SOPS | `ref+sops://file#/key` |
-| Kubernetes | `ref+k8s://v1/Secret/namespace/name/key` |
-
-See the [vals README](https://github.com/helmfile/vals#supported-backends) for the full list.
 
 ## Build
 
