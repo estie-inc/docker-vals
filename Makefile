@@ -24,4 +24,3 @@ uninstall:
 
 clean:
 	rm -f $(BINARY)$(EXT)
-	rm -rf out

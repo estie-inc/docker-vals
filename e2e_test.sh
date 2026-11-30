@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")"
-
 if ! docker vals docker-cli-plugin-metadata >/dev/null 2>&1; then
   echo "docker-vals plugin not installed. Run 'make install' first."
   exit 1
 fi
 
 TESTDIR=$(mktemp -d)
-trap 'cd / && docker compose -f "$TESTDIR/compose.yaml" down 2>/dev/null; rm -rf "$TESTDIR"' EXIT
+cd "$TESTDIR"
+trap 'docker compose down 2>/dev/null; cd / && rm -rf "$TESTDIR"' EXIT
 
-cat > "$TESTDIR/compose.yaml" <<'YAML'
+cat > compose.yaml <<'YAML'
 services:
   secrets:
     provider:
@@ -24,19 +23,19 @@ services:
           - "HAS_EQUALS=ref+echo://key=value=pair"
 
   app:
-    image: registry.k8s.io/e2e-test-images/busybox:1.38.0-1
+    image: hello-world
     depends_on:
       - secrets
-    command: env
 YAML
 
-echo "=== Running docker compose up ==="
-OUTPUT=$(cd "$TESTDIR" && docker compose up --abort-on-container-exit 2>&1)
+echo "=== Running docker compose create ==="
+docker compose create
+OUTPUT=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(docker compose ps -aq app)")
 
 FAIL=0
 assert_env() {
   local key=$1 value=$2
-  if echo "$OUTPUT" | grep -q "${key}=${value}"; then
+  if echo "$OUTPUT" | grep -qx "${key}=${value}"; then
     echo "[PASS] $key=$value"
   else
     echo "[FAIL] $key=$value not found in container env"
@@ -68,7 +67,7 @@ assert_absent "SECRETS_PLAIN_VAR"
 echo
 if [ "$FAIL" -ne 0 ]; then
   echo "=== E2E FAILED ==="
-  echo "Full output:"
+  echo "Container env:"
   echo "$OUTPUT"
   exit 1
 fi

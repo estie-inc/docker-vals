@@ -5,8 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-env:
-  CGO_ENABLED: "0"
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -30,6 +30,8 @@ jobs:
       - name: Unit tests
         run: make test
       - name: Run the plugin as a provider
+        env:
+          CGO_ENABLED: "0"
         run: |
           go run ./cmd/docker-vals compose --project-name=ci up --env=A=ref+echo://value-a secrets \
             | grep -F '{"type":"rawsetenv","message":"A=value-a"}'
