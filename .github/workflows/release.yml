@@ -9,6 +9,10 @@ permissions:
 
 jobs:
   build:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     strategy:
       matrix:
         include:
@@ -37,6 +41,9 @@ jobs:
           CGO_ENABLED=0 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} \
             go build -ldflags="-s -w -X main.version=${{ github.event.release.tag_name }}" \
             -trimpath -o docker-vals-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }} ./cmd/docker-vals
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: docker-vals-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docker-vals-${{ matrix.goos }}-${{ matrix.goarch }}
@@ -53,6 +60,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          sha256sum docker-vals-* > SHA256SUMS
           gh release upload "${{ github.event.release.tag_name }}" \
             --repo "${{ github.repository }}" \
-            docker-vals-*
+            docker-vals-* SHA256SUMS
