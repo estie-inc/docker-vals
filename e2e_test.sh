@@ -24,19 +24,19 @@ services:
           - "HAS_EQUALS=ref+echo://key=value=pair"
 
   app:
-    image: registry.k8s.io/e2e-test-images/busybox:1.38.0-1
+    image: hello-world
     depends_on:
       - secrets
-    command: env
 YAML
 
-echo "=== Running docker compose up ==="
-OUTPUT=$(cd "$TESTDIR" && docker compose up --abort-on-container-exit 2>&1)
+echo "=== Running docker compose create ==="
+(cd "$TESTDIR" && docker compose create)
+OUTPUT=$(cd "$TESTDIR" && docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$(docker compose ps -aq app)")
 
 FAIL=0
 assert_env() {
   local key=$1 value=$2
-  if echo "$OUTPUT" | grep -q "${key}=${value}"; then
+  if echo "$OUTPUT" | grep -qx "${key}=${value}"; then
     echo "[PASS] $key=$value"
   else
     echo "[FAIL] $key=$value not found in container env"
@@ -68,7 +68,7 @@ assert_absent "SECRETS_PLAIN_VAR"
 echo
 if [ "$FAIL" -ne 0 ]; then
   echo "=== E2E FAILED ==="
-  echo "Full output:"
+  echo "Container env:"
   echo "$OUTPUT"
   exit 1
 fi
