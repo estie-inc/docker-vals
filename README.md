@@ -11,7 +11,7 @@ Run `docker compose up` and secrets from AWS SSM, Vault, 1Password, GCP Secret M
   - AWS SSM / Secrets Manager: valid SSO session or credentials in `~/.aws/`
   - HashiCorp Vault: `VAULT_ADDR` and `VAULT_TOKEN` environment variables
   - GCP Secret Manager: Application Default Credentials
-  - 1Password: `OP_SERVICE_ACCOUNT_TOKEN` for `ref+op://`, or a signed-in `op` CLI (see [1Password user accounts](#1password-user-accounts))
+  - 1Password: `OP_SERVICE_ACCOUNT_TOKEN`, or a signed-in `op` CLI when the token is unset (see [1Password user accounts](#1password-user-accounts))
   - See the [vals README](https://github.com/helmfile/vals#supported-backends) for each backend's prerequisites
 
 ## Install
@@ -23,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/estie-inc/docker-vals/main/install.
 Or specify a version:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/estie-inc/docker-vals/main/install.sh | sh -s v0.1.0
+curl -fsSL https://raw.githubusercontent.com/estie-inc/docker-vals/main/install.sh | sh -s v0.3.0
 ```
 
 Installs the plugin to `~/.docker/cli-plugins/docker-vals` (macOS / Linux).
@@ -114,7 +114,7 @@ DB_PASSWORD=localpass docker compose up  # uses local value, skips resolution
 
 ### 1Password user accounts
 
-The native `ref+op://` backend authenticates through the 1Password SDK, which only accepts a service account token (`OP_SERVICE_ACCOUNT_TOKEN`). To use your own 1Password account instead, resolve secrets through the `op` CLI with the `exec` provider:
+When `OP_SERVICE_ACCOUNT_TOKEN` is unset, `ref+op://` reads secrets with the `op` CLI instead of the 1Password SDK, so you can use your own 1Password account without a service account:
 
 ```yaml
 services:
@@ -123,7 +123,7 @@ services:
       type: vals
       options:
         env:
-          - "DB_PASSWORD=ref+exec://op?args=read,op://MyVault/db/password"
+          - "DB_PASSWORD=ref+op://MyVault/db/password"
 
   app:
     image: myapp
@@ -131,12 +131,9 @@ services:
       - secrets
 ```
 
-The plugin runs `op` as a child process of `docker compose up`, so it picks up whichever session you already have: the [desktop app integration](https://developer.1password.com/docs/cli/app-integration/) (approval prompt) or an `eval $(op signin)` session exported in the same shell.
+The plugin runs `op` as a child process of `docker compose up`, so it picks up whichever session you already have: the [desktop app integration](https://developer.1password.com/docs/cli/app-integration/) (approval prompt) or an `eval $(op signin)` session exported in the same shell. Set `OP_ACCOUNT` to choose an account other than the CLI's current one.
 
-Two details to note:
-
-- Arguments containing `/` (like `op://` URIs) must go in the comma-separated `args` query parameter; URI path segments are split on `/`.
-- The exec provider times out after 30 seconds by default. If the first run waits on an authorization prompt, extend it with `&timeout=60`.
+Each `op` call times out after 30 seconds, so approve the authorization prompt promptly on the first run.
 
 ## Supported Backends
 
