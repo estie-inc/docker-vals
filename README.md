@@ -10,6 +10,7 @@ Run `docker compose up` and secrets from AWS SSM, Vault, 1Password, GCP Secret M
 - Backend-specific **credentials** must be configured on the host where `docker compose` runs:
   - AWS SSM / Secrets Manager: valid SSO session or credentials in `~/.aws/`
   - HashiCorp Vault: `VAULT_ADDR` and `VAULT_TOKEN` environment variables
+  - Kubernetes: a kubeconfig (`KUBECONFIG` or `~/.kube/config`) whose current context can read the Secret or ConfigMap
   - GCP Secret Manager: Application Default Credentials
   - 1Password: `OP_SERVICE_ACCOUNT_TOKEN`, or a signed-in `op` CLI when the token is unset or empty
   - See the [vals README](https://github.com/helmfile/vals#supported-backends) for each backend's prerequisites
@@ -65,6 +66,10 @@ docker compose up
 The plugin uses the `rawsetenv` protocol, so resolved values are injected into dependent services with their exact variable names. In the example above, `app` receives `DB_PASSWORD`, `API_KEY`, and `GCP_CREDENTIALS` as environment variables.
 
 Values without the `ref+` prefix are passed through as-is.
+
+## Alternatives
+
+If 1Password is your only secret store, Docker's [Secrets Engine](https://docs.docker.com/reference/cli/docker/pass/#1password-configurable) can resolve `se://` references in `environment:` without docker-vals (its `docker pass plugins` commands are marked experimental). docker-vals is for backends it has no plugin for, such as AWS, Vault, GCP and Kubernetes.
 
 ## Tips
 
@@ -125,6 +130,7 @@ All backends supported by vals are available:
 | GCP Secret Manager | `ref+gcpsecrets://project/secret` |
 | Azure Key Vault | `ref+azurekeyvault://vault/secret` |
 | SOPS | `ref+sops://file#/key` |
+| Kubernetes | `ref+k8s://v1/Secret/namespace/name/key` |
 
 See the [vals README](https://github.com/helmfile/vals#supported-backends) for the full list.
 
