@@ -5,17 +5,20 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  CGO_ENABLED: "0"
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   test:
-    name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -25,8 +28,15 @@ jobs:
         run: go test ./...
       - name: Run the plugin as a provider
         run: |
-          go run ./cmd/docker-vals compose up --env=A=ref+echo://value-a \
+          go run ./cmd/docker-vals compose --project-name=ci up --env=A=ref+echo://value-a secrets \
             | grep -F '{"type":"rawsetenv","message":"A=value-a"}'
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build with the Dockerfile
+        run: make build
 
   e2e:
     name: e2e (${{ matrix.os }}, compose ${{ matrix.compose }})
@@ -48,9 +58,6 @@ jobs:
             release: latest/download
             asset: docker-compose-windows-x86_64.exe
             ext: .exe
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
