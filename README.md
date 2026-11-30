@@ -27,10 +27,23 @@ curl -fsSL https://raw.githubusercontent.com/estie-inc/docker-vals/main/install.
 
 ### Manual install
 
-Download `docker-vals-<os>-<arch>` and `SHA256SUMS` (v0.3.1 or later) from the [Releases](https://github.com/estie-inc/docker-vals/releases/latest) page, then:
+Download the binary for your platform and `SHA256SUMS` from the latest release (v0.3.1 or later). Use `curl` rather than a browser: on macOS, Gatekeeper blocks binaries that are not notarized once a browser marks them as downloaded.
 
 ```bash
+curl -fsSLO https://github.com/estie-inc/docker-vals/releases/latest/download/docker-vals-darwin-arm64
+curl -fsSLO https://github.com/estie-inc/docker-vals/releases/latest/download/SHA256SUMS
 grep docker-vals-darwin-arm64 SHA256SUMS | shasum -a 256 -c   # Linux: sha256sum -c
+```
+
+To also confirm that the binary was built by this repository's release workflow, check its [build provenance attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) with the GitHub CLI:
+
+```bash
+gh attestation verify docker-vals-darwin-arm64 --repo estie-inc/docker-vals
+```
+
+Then install it as a plugin:
+
+```bash
 mkdir -p ~/.docker/cli-plugins
 mv docker-vals-darwin-arm64 ~/.docker/cli-plugins/docker-vals
 chmod +x ~/.docker/cli-plugins/docker-vals
@@ -38,12 +51,6 @@ docker vals docker-cli-plugin-metadata
 ```
 
 On Windows, place `docker-vals-windows-amd64.exe` at `%USERPROFILE%\.docker\cli-plugins\docker-vals.exe`.
-
-Release binaries from v0.3.1 on also carry [build provenance attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds). To confirm that a binary was built by this repository's release workflow:
-
-```bash
-gh attestation verify docker-vals-darwin-arm64 --repo estie-inc/docker-vals
-```
 
 ### From source
 
