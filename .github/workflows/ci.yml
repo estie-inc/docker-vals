@@ -14,13 +14,22 @@ jobs:
         run: make test
 
   e2e:
+    name: e2e (compose ${{ matrix.compose }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compose: v5.2.0
+            release: download/v5.2.0
+          - compose: latest
+            release: latest/download
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
-      - name: Install Docker Compose v5.2.0
+      - name: Install Docker Compose ${{ matrix.compose }}
         run: |
           mkdir -p ~/.docker/cli-plugins
-          curl -fsSL "https://github.com/docker/compose/releases/download/v5.2.0/docker-compose-linux-x86_64" \
+          curl -fsSL "https://github.com/docker/compose/releases/${{ matrix.release }}/docker-compose-linux-x86_64" \
             -o ~/.docker/cli-plugins/docker-compose
           chmod +x ~/.docker/cli-plugins/docker-compose
           docker compose version
