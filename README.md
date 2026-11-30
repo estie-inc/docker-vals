@@ -10,6 +10,7 @@ Run `docker compose up` and secrets from AWS SSM, Vault, 1Password, GCP Secret M
 - Backend-specific **credentials** must be configured on the host where `docker compose` runs:
   - AWS SSM / Secrets Manager: valid SSO session or credentials in `~/.aws/`
   - HashiCorp Vault: `VAULT_ADDR` and `VAULT_TOKEN` environment variables
+  - Kubernetes: a kubeconfig whose current context can read the Secret or ConfigMap (or pass `?kubeContext=` / `?kubeConfigPath=` in the URI)
   - GCP Secret Manager: Application Default Credentials
   - 1Password: `OP_SERVICE_ACCOUNT_TOKEN` for `ref+op://`, or a signed-in `op` CLI (see [1Password user accounts](#1password-user-accounts))
   - See the [vals README](https://github.com/helmfile/vals#supported-backends) for each backend's prerequisites
@@ -65,6 +66,12 @@ docker compose up
 The plugin uses the `rawsetenv` protocol, so resolved values are injected into dependent services with their exact variable names. In the example above, `app` receives `DB_PASSWORD`, `API_KEY`, and `GCP_CREDENTIALS` as environment variables.
 
 Values without the `ref+` prefix are passed through as-is.
+
+## Docker Secrets Engine
+
+If 1Password is your only secret store, Docker's own [Secrets Engine](https://docs.docker.com/reference/cli/docker/pass/) may be enough. Docker Desktop includes `docker pass` with 1Password plugins, and Compose resolves `se://` references at container start without any extra plugin. See [docker pass plugins](https://docs.docker.com/reference/cli/docker/pass/plugins/) for setup; the plugin system is still experimental.
+
+docker-vals covers the backends Secrets Engine does not support yet, such as AWS, Vault, GCP and Kubernetes, through the same `ref+` URIs that vals uses elsewhere.
 
 ## Tips
 
@@ -151,6 +158,7 @@ All backends supported by vals are available:
 | GCP Secret Manager | `ref+gcpsecrets://project/secret` |
 | Azure Key Vault | `ref+azurekeyvault://vault/secret` |
 | SOPS | `ref+sops://file#/key` |
+| Kubernetes | `ref+k8s://v1/Secret/namespace/name/key` |
 
 See the [vals README](https://github.com/helmfile/vals#supported-backends) for the full list.
 
