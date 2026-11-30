@@ -43,8 +43,7 @@ jobs:
             compose: latest
             release: latest/download
             asset: docker-compose-linux-x86_64
-          # The e2e image ships Windows variants only up to Server 2022.
-          - os: windows-2022
+          - os: windows-latest
             compose: latest
             release: latest/download
             asset: docker-compose-windows-x86_64.exe
