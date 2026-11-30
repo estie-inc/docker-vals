@@ -24,7 +24,7 @@ services:
           - "HAS_EQUALS=ref+echo://key=value=pair"
 
   app:
-    image: alpine:3.20
+    image: registry.k8s.io/e2e-test-images/busybox:1.37.0-1
     depends_on:
       - secrets
     command: env

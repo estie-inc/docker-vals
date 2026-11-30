@@ -7,31 +7,64 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
       - name: Unit tests
-        run: make test
+        run: go test ./...
+      - name: Run the plugin as a provider
+        run: |
+          go run ./cmd/docker-vals compose up --env=A=ref+echo://value-a \
+            | grep -F '{"type":"rawsetenv","message":"A=value-a"}'
 
   e2e:
-    name: e2e (compose ${{ matrix.compose }})
-    runs-on: ubuntu-latest
+    name: e2e (${{ matrix.os }}, compose ${{ matrix.compose }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - compose: v5.2.0
+          - os: ubuntu-latest
+            compose: v5.2.0
             release: download/v5.2.0
-          - compose: latest
+            asset: docker-compose-linux-x86_64
+          - os: ubuntu-latest
+            compose: latest
             release: latest/download
+            asset: docker-compose-linux-x86_64
+          # The e2e image ships Windows variants only up to Server 2022.
+          - os: windows-2022
+            compose: latest
+            release: latest/download
+            asset: docker-compose-windows-x86_64.exe
+            ext: .exe
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
       - name: Install Docker Compose ${{ matrix.compose }}
         run: |
           mkdir -p ~/.docker/cli-plugins
-          curl -fsSL "https://github.com/docker/compose/releases/${{ matrix.release }}/docker-compose-linux-x86_64" \
-            -o ~/.docker/cli-plugins/docker-compose
-          chmod +x ~/.docker/cli-plugins/docker-compose
+          curl -fsSL "https://github.com/docker/compose/releases/${{ matrix.release }}/${{ matrix.asset }}" \
+            -o ~/.docker/cli-plugins/docker-compose${{ matrix.ext }}
+          chmod +x ~/.docker/cli-plugins/docker-compose${{ matrix.ext }}
           docker compose version
+      - name: Install docker-vals
+        run: go build -o ~/.docker/cli-plugins/docker-vals${{ matrix.ext }} ./cmd/docker-vals
       - name: E2E tests
-        run: make e2e
+        run: ./e2e_test.sh
