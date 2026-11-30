@@ -11,7 +11,7 @@ Run `docker compose up` and secrets from AWS SSM, Vault, 1Password, GCP Secret M
   - AWS SSM / Secrets Manager: valid SSO session or credentials in `~/.aws/`
   - HashiCorp Vault: `VAULT_ADDR` and `VAULT_TOKEN` environment variables
   - GCP Secret Manager: Application Default Credentials
-  - 1Password: `OP_SERVICE_ACCOUNT_TOKEN`, or a signed-in `op` CLI when the token is unset or empty (see [1Password user accounts](#1password-user-accounts))
+  - 1Password: `OP_SERVICE_ACCOUNT_TOKEN`, or a signed-in `op` CLI when the token is unset or empty
   - See the [vals README](https://github.com/helmfile/vals#supported-backends) for each backend's prerequisites
 
 ## Install
@@ -111,14 +111,6 @@ services:
 docker compose up                       # resolves via ref+ URI
 DB_PASSWORD=localpass docker compose up  # uses local value, skips resolution
 ```
-
-### 1Password user accounts
-
-When `OP_SERVICE_ACCOUNT_TOKEN` is unset or empty, `ref+op://` reads secrets with the `op` CLI instead of the 1Password SDK, so you can use your own 1Password account without a service account.
-
-The plugin runs `op` as a child process of `docker compose up`, so it picks up whichever session you already have: the [desktop app integration](https://developer.1password.com/docs/cli/app-integration/) (approval prompt) or an `eval $(op signin)` session exported in the same shell. Set `OP_ACCOUNT` to choose an account other than the CLI's current one.
-
-Each `op` call times out after 30 seconds, so approve the authorization prompt promptly on the first run.
 
 ## Supported Backends
 
