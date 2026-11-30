@@ -24,8 +24,11 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - name: Install make
+        if: runner.os == 'Windows'
+        run: choco install make --yes --no-progress
       - name: Unit tests
-        run: go test ./...
+        run: make test
       - name: Run the plugin as a provider
         run: |
           go run ./cmd/docker-vals compose --project-name=ci up --env=A=ref+echo://value-a secrets \

@@ -1,3 +1,5 @@
+export CGO_ENABLED := 0
+
 BINARY     := docker-vals
 EXT        := $(if $(filter windows,$(shell go env GOOS)),.exe,)
 PLUGIN_DIR := $(HOME)/.docker/cli-plugins
@@ -5,7 +7,7 @@ PLUGIN_DIR := $(HOME)/.docker/cli-plugins
 .PHONY: build test e2e install uninstall clean
 
 build:
-	CGO_ENABLED=0 go build -ldflags="-s -w" -trimpath -o $(BINARY)$(EXT) ./cmd/docker-vals
+	go build -ldflags="-s -w" -trimpath -o $(BINARY)$(EXT) ./cmd/docker-vals
 
 test:
 	go test ./...
