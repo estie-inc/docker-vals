@@ -54,6 +54,8 @@ On Windows, place `docker-vals-windows-amd64.exe` at `%USERPROFILE%\.docker\cli-
 
 ### From source
 
+With Go 1.27 or later:
+
 ```bash
 make install
 ```
@@ -154,8 +156,8 @@ DB_PASSWORD=localpass docker compose up  # uses local value, skips resolution
 ## Build
 
 ```bash
-make build    # Cross-compile binary via Docker
-make test     # Run unit tests in Docker
+make build    # Build the binary for this machine
+make test     # Run unit tests
 make e2e      # Run E2E tests (requires Docker Compose v5.2.0+)
 make install  # Build and install to ~/.docker/cli-plugins/
 ```
