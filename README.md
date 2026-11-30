@@ -30,7 +30,7 @@ curl -fsSL https://raw.githubusercontent.com/estie-inc/docker-vals/main/install.
 Download the binary for your platform and `SHA256SUMS` from the latest release (v0.3.1 or later). Use `curl` rather than a browser: on macOS, Gatekeeper blocks binaries that are not notarized once a browser marks them as downloaded.
 
 ```bash
-curl -fsSLO https://github.com/estie-inc/docker-vals/releases/latest/download/docker-vals-<os>-<arch>
+curl -fsSLO https://github.com/estie-inc/docker-vals/releases/latest/download/docker-vals-darwin-arm64 # docker-vals-<os>-<arch>
 curl -fsSLO https://github.com/estie-inc/docker-vals/releases/latest/download/SHA256SUMS
 grep docker-vals-darwin-arm64 SHA256SUMS | shasum -a 256 -c   # Linux: sha256sum -c
 ```
