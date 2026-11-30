@@ -1,11 +1,10 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
 REPO="estie-inc/docker-vals"
 PLUGIN_DIR="${HOME}/.docker/cli-plugins"
 
 detect_platform() {
-  local os arch
   os=$(uname -s | tr '[:upper:]' '[:lower:]')
   arch=$(uname -m)
   case "$arch" in
